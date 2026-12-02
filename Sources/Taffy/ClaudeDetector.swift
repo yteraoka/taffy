@@ -49,25 +49,27 @@ enum ClaudeDetector {
     /// `/path/to/claude ...`, the native install (`.../claude/versions/2.0.0`),
     /// or the npm package run by node / bun.
     static func isClaudeCommand(_ args: String) -> Bool {
-        let words = args.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+        // Every form contains "claude"; this skips splitting the command line
+        // of the hundreds of other processes ps lists.
+        guard args.contains("claude") else { return false }
+        let words = args.split(whereSeparator: { $0 == " " || $0 == "\t" })
         guard let first = words.first else { return false }
         if isClaudeExecutable(first) { return true }
-        let runtimes: Set<String> = ["node", "bun", "deno"]
-        if runtimes.contains(basename(first)), words.count > 1 {
-            // Skip runtime flags such as --no-warnings.
-            if let script = words.dropFirst().first(where: { !$0.hasPrefix("-") }) {
-                return isClaudeExecutable(script) || script.contains("@anthropic-ai/claude-code")
-            }
-        }
-        return false
+        guard runtimes.contains(basename(first)),
+              // Skip runtime flags such as --no-warnings.
+              let script = words.dropFirst().first(where: { !$0.hasPrefix("-") })
+        else { return false }
+        return isClaudeExecutable(script) || script.contains("@anthropic-ai/claude-code")
     }
 
-    private static func isClaudeExecutable(_ path: String) -> Bool {
+    private static let runtimes: Set<Substring> = ["node", "bun", "deno"]
+
+    private static func isClaudeExecutable(_ path: Substring) -> Bool {
         basename(path) == "claude" || path.contains("/claude/versions/")
     }
 
-    private static func basename(_ path: String) -> String {
-        path.split(separator: "/").last.map(String.init) ?? path
+    private static func basename(_ path: Substring) -> Substring {
+        path.split(separator: "/").last ?? path
     }
 
     /// Parses `ps -axo pid=,tty=,args=`. Processes without a terminal ("??")

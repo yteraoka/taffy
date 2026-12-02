@@ -107,12 +107,12 @@ final class SearchModel: ObservableObject {
 
     private func rebuild() {
         let everything = Browser.all.flatMap { tabsByBrowser[$0.bundleID] ?? [] }
-        countByMode = Dictionary(grouping: everything, by: \.browser.category).mapValues(\.count)
+        countByMode = everything.reduce(into: [:]) { $0[$1.browser.category, default: 0] += 1 }
         allTabs = everything.filter { $0.browser.category == mode }
         hasRunningApp = runningCategories.contains(mode)
         totalCount = allTabs.count
-        activeMediaCount = allTabs.filter { !$0.media.intersection(.active).isEmpty }.count
-        claudeCount = allTabs.filter(\.claudeCode).count
+        activeMediaCount = allTabs.reduce(0) { $0 + ($1.media.isDisjoint(with: .active) ? 0 : 1) }
+        claudeCount = allTabs.reduce(0) { $0 + ($1.claudeCode ? 1 : 0) }
         refilter(resetSelection: false)
     }
 

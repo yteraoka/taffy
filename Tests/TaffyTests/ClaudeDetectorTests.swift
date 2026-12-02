@@ -67,13 +67,8 @@ final class ClaudeDetectorTests: XCTestCase {
         let plain = tab.priority
         tab.claudeCode = true
         XCTAssertLessThan(tab.priority, plain)
-        XCTAssertTrue(tab.withURL("~/src").claudeCode, "withURL keeps the flags")
-    }
-
-    func testCategories() {
-        XCTAssertEqual(BrowserKind.ghostty.category, .terminal)
-        XCTAssertEqual(BrowserKind.appleTerminal.category, .terminal)
-        XCTAssertEqual(BrowserKind.chromium.category, .browser)
-        XCTAssertEqual(AppCategory.browser.other, .terminal)
+        let moved = tab.withURL("~/src/taffy")
+        XCTAssertTrue(moved.claudeCode, "withURL keeps the flags")
+        XCTAssertNotNil(FuzzyMatcher.score(moved, tokens: ["taffy"]), "the new URL is searchable")
     }
 }

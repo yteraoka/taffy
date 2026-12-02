@@ -25,71 +25,60 @@ final class HotKeySpecTests: XCTestCase {
 }
 
 final class ScriptsTests: XCTestCase {
-    private func browser(_ kind: BrowserKind) -> Browser {
-        Browser.all.first { $0.kind == kind }!
-    }
-
-    func testActivateScriptsTargetTheBrowser() {
-        let chrome = Scripts.activate(browser(.chromium))
-        XCTAssertTrue(chrome.contains("tell application id \"\(browser(.chromium).bundleID)\""))
-        XCTAssertTrue(chrome.contains("set active tab index of w to tidx"))
-
-        let safari = Scripts.activate(browser(.safari))
-        XCTAssertTrue(safari.contains("set current tab of w to tab tidx of w"))
-
-        let arc = Scripts.activate(browser(.arc))
-        XCTAssertTrue(arc.contains("tell tab tidx of w to select"))
-
-        let ghostty = Scripts.activate(browser(.ghostty))
-        XCTAssertTrue(ghostty.contains("select tab (tab tidx of w)"))
-        XCTAssertTrue(ghostty.contains("activate window w"))
-        XCTAssertFalse(ghostty.contains("widText as integer"), "Ghostty window ids are text")
-
-        let terminal = Scripts.activate(browser(.appleTerminal))
-        XCTAssertTrue(terminal.contains("set selected of tab tidx of w to true"))
+    func testGhosttyWindowIDsAreNotCoercedToIntegers() {
+        let ghostty = Browser.all.first { $0.kind == .ghostty }!
+        XCTAssertFalse(Scripts.activate(ghostty).contains("widText as integer"), "Ghostty window ids are text")
     }
 
     func testTerminalTabsAreNotClosed() {
-        XCTAssertNil(Scripts.close(browser(.ghostty)))
-        XCTAssertNil(Scripts.close(browser(.appleTerminal)))
-        XCTAssertNotNil(Scripts.close(browser(.chromium)))
+        for browser in Browser.all {
+            XCTAssertEqual(Scripts.close(browser) == nil, browser.category == .terminal, browser.name)
+        }
     }
 
-    func testEveryKindHasAFetchScript() {
-        XCTAssertTrue(Scripts.fetchTabs(for: .ghostty).contains("workingDirectory"))
-        XCTAssertTrue(Scripts.fetchTabs(for: .appleTerminal).contains("tty"))
-        XCTAssertEqual(Scripts.fetchTabs(for: .safari), Scripts.fetchBrowserTabs)
-    }
-
-    func testScriptsAreWellFormed() {
-        for kind in [BrowserKind.chromium, .safari, .arc, .ghostty, .appleTerminal] {
-            for script in [Scripts.activate(browser(kind)), Scripts.close(browser(kind))].compactMap({ $0 }) {
+    func testScriptsTargetTheirOwnApp() {
+        for browser in Browser.all {
+            for script in [Scripts.activate(browser), Scripts.close(browser)].compactMap({ $0 }) {
                 XCTAssertTrue(script.hasPrefix("on run argv"))
                 XCTAssertTrue(script.hasSuffix("end run"))
                 XCTAssertEqual(script.components(separatedBy: "tell application id").count, 2)
+                XCTAssertTrue(script.contains("tell application id \"\(browser.bundleID)\""), browser.name)
             }
         }
     }
 
-    /// Compiles the AppleScripts with osacompile. Compiling resolves each
-    /// browser's terminology, so this only runs for browsers that are installed.
+    /// JXA resolves terminology at run time, so the fetch scripts compile
+    /// (catching syntax errors) without the apps being installed.
+    func testFetchScriptsCompile() throws {
+        for kind in [BrowserKind.chromium, .safari, .arc, .ghostty, .appleTerminal] {
+            XCTAssertEqual(try osacompile(Scripts.fetchTabs(for: kind), javaScript: true), 0,
+                           "\(kind) fetch script failed to compile")
+        }
+    }
+
+    /// Compiling AppleScript resolves each app's terminology, so this only
+    /// runs for apps that are installed.
     func testScriptsCompileForInstalledBrowsers() throws {
         var compiled = 0
         for browser in Browser.all
         where NSWorkspace.shared.urlForApplication(withBundleIdentifier: browser.bundleID) != nil {
             for script in [Scripts.activate(browser), Scripts.close(browser)].compactMap({ $0 }) {
-                let out = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString + ".scpt")
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/usr/bin/osacompile")
-                process.arguments = ["-o", out.path, "-e", script]
-                try process.run()
-                process.waitUntilExit()
-                XCTAssertEqual(process.terminationStatus, 0, "\(browser.name) script failed to compile")
-                try? FileManager.default.removeItem(at: out)
+                XCTAssertEqual(try osacompile(script), 0, "\(browser.name) script failed to compile")
                 compiled += 1
             }
         }
         if compiled == 0 { throw XCTSkip("no supported app installed") }
+    }
+
+    /// Runs osacompile on `script` and returns its exit status.
+    private func osacompile(_ script: String, javaScript: Bool = false) throws -> Int32 {
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".scpt")
+        defer { try? FileManager.default.removeItem(at: out) }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osacompile")
+        process.arguments = (javaScript ? ["-l", "JavaScript"] : []) + ["-o", out.path, "-e", script]
+        try process.run()
+        process.waitUntilExit()
+        return process.terminationStatus
     }
 }

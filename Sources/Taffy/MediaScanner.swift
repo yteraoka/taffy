@@ -62,7 +62,7 @@ enum MediaScanner {
         let windows = Dictionary(grouping: tabs.indices, by: { tabs[$0].windowNumber })
         for (_, indices) in windows {
             let ordered = indices.sorted { tabs[$0].tabIndex < tabs[$1].tabIndex }
-            let titles = ordered.map { FuzzyMatcher.normalize(tabs[$0].title) }
+            let titles = ordered.map { tabs[$0].searchTitle }
 
             // Pick the AX window with the same number of tabs whose tab names
             // agree best with the AppleScript titles.

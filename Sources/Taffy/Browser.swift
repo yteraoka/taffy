@@ -42,6 +42,15 @@ struct Browser: Hashable, Sendable {
     let name: String
     let bundleID: String
     let kind: BrowserKind
+    /// Normalized name used for matching (computed once, not per tab).
+    let searchName: String
+
+    init(name: String, bundleID: String, kind: BrowserKind) {
+        self.name = name
+        self.bundleID = bundleID
+        self.kind = kind
+        self.searchName = FuzzyMatcher.normalize(name)
+    }
 
     var category: AppCategory { kind.category }
 
@@ -102,7 +111,7 @@ struct TabItem: Identifiable, Hashable, Sendable {
     let tabID: String?
     let title: String
     /// The page URL for browsers; the working directory or tty for terminals.
-    let url: String
+    private(set) var url: String
     let isActive: Bool
     /// Terminals: the ttys of the tab's terminals (several with splits), as "ttys003".
     let ttys: [String]
@@ -112,8 +121,8 @@ struct TabItem: Identifiable, Hashable, Sendable {
 
     /// Normalized fields used for matching.
     let searchTitle: String
-    let searchURL: String
-    let searchBrowser: String
+    private(set) var searchURL: String
+    var searchBrowser: String { browser.searchName }
 
     var id: String { "\(browser.bundleID)|\(windowID)|\(tabIndex)" }
 
@@ -135,16 +144,13 @@ struct TabItem: Identifiable, Hashable, Sendable {
         self.ttys = ttys
         self.searchTitle = FuzzyMatcher.normalize(title)
         self.searchURL = FuzzyMatcher.normalize(url)
-        self.searchBrowser = FuzzyMatcher.normalize(browser.name)
     }
 
     /// A copy with a different subtitle (URL / working directory).
     func withURL(_ newURL: String) -> TabItem {
-        var copy = TabItem(browser: browser, windowID: windowID, windowNumber: windowNumber,
-                           tabIndex: tabIndex, tabID: tabID, title: title, url: newURL,
-                           isActive: isActive, ttys: ttys)
-        copy.media = media
-        copy.claudeCode = claudeCode
+        var copy = self
+        copy.url = newURL
+        copy.searchURL = FuzzyMatcher.normalize(newURL)
         return copy
     }
 }
