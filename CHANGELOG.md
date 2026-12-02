@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.4.1](https://github.com/yteraoka/taffy/compare/v0.4.0...v0.4.1) - 2026-12-02
+
+- Trim change-detector tests, add parse tests, skip needless system queries by @yteraoka in https://github.com/yteraoka/taffy/pull/22
+
 ## [v0.4.0](https://github.com/yteraoka/taffy/compare/v0.3.0...v0.4.0) - 2026-11-26
 
 - リリースのビルドを Developer ID で署名し公証する by @yteraoka in https://github.com/yteraoka/taffy/pull/20
