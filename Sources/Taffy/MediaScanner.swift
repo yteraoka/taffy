@@ -32,7 +32,13 @@ enum MediaScanner {
         else { return tabs }
         let pid = app.processIdentifier
 
-        var result = isTrusted ? annotateFromTabStrip(tabs, browser: browser, pid: pid) : tabs
+        let result = isTrusted ? annotateFromTabStrip(tabs, browser: browser, pid: pid) : tabs
+
+        // CaptureInference only touches meeting site tabs; without one there is
+        // no need to ask CoreAudio / CoreMediaIO about the devices.
+        guard debug || result.contains(where: { CaptureInference.isMeetingSite($0.url) }) else {
+            return result
+        }
 
         // What macOS reports: a camera / microphone in use somewhere, and
         // whether this browser itself is playing or recording audio. When the
@@ -75,7 +81,7 @@ enum MediaScanner {
         let windows = Dictionary(grouping: tabs.indices, by: { tabs[$0].windowNumber })
         for (_, indices) in windows {
             let ordered = indices.sorted { tabs[$0].tabIndex < tabs[$1].tabIndex }
-            let titles = ordered.map { FuzzyMatcher.normalize(tabs[$0].title) }
+            let titles = ordered.map { tabs[$0].searchTitle }
 
             // Pick the AX window with the same number of tabs whose tab names
             // agree best with the AppleScript titles.

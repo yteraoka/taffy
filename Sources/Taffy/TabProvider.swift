@@ -41,7 +41,7 @@ struct TabProvider: Sendable {
                 arguments: [browser.bundleID, browser.kind.rawValue],
                 timeout: 30
             )
-            var tabs = try parse(output, browser: browser)
+            var tabs = try Self.parse(output, browser: browser)
             switch browser.category {
             case .browser:
                 tabs = MediaScanner.annotate(tabs, browser: browser)
@@ -79,7 +79,8 @@ struct TabProvider: Sendable {
         let ttys: [[String]]?
     }
 
-    private func parse(_ output: String, browser: Browser) throws -> [TabItem] {
+    /// Turns the JSON printed by a fetch script into tabs.
+    static func parse(_ output: String, browser: Browser) throws -> [TabItem] {
         guard !output.isEmpty else { return [] }
         let windows = try JSONDecoder().decode([RawWindow].self, from: Data(output.utf8))
         var tabs: [TabItem] = []

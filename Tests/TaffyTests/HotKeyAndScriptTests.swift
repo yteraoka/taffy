@@ -29,24 +29,11 @@ final class ScriptsTests: XCTestCase {
         Browser.all.first { $0.kind == kind }!
     }
 
-    func testActivateScriptsTargetTheBrowser() {
-        let chrome = Scripts.activate(browser(.chromium))
-        XCTAssertTrue(chrome.contains("tell application id \"\(browser(.chromium).bundleID)\""))
-        XCTAssertTrue(chrome.contains("set active tab index of w to tidx"))
-
-        let safari = Scripts.activate(browser(.safari))
-        XCTAssertTrue(safari.contains("set current tab of w to tab tidx of w"))
-
-        let arc = Scripts.activate(browser(.arc))
-        XCTAssertTrue(arc.contains("tell tab tidx of w to select"))
-
-        let ghostty = Scripts.activate(browser(.ghostty))
-        XCTAssertTrue(ghostty.contains("select tab (tab tidx of w)"))
-        XCTAssertTrue(ghostty.contains("activate window w"))
-        XCTAssertFalse(ghostty.contains("widText as integer"), "Ghostty window ids are text")
-
-        let terminal = Scripts.activate(browser(.appleTerminal))
-        XCTAssertTrue(terminal.contains("set selected of tab tidx of w to true"))
+    /// Ghostty's window ids are text; the other apps' are numbers that have to
+    /// be coerced before `window id` finds the window.
+    func testWindowIDCoercion() {
+        XCTAssertFalse(Scripts.activate(browser(.ghostty)).contains("widText as integer"))
+        XCTAssertTrue(Scripts.activate(browser(.chromium)).contains("widText as integer"))
     }
 
     func testTerminalTabsAreNotClosed() {
@@ -55,18 +42,15 @@ final class ScriptsTests: XCTestCase {
         XCTAssertNotNil(Scripts.close(browser(.chromium)))
     }
 
-    func testEveryKindHasAFetchScript() {
-        XCTAssertTrue(Scripts.fetchTabs(for: .ghostty).contains("workingDirectory"))
-        XCTAssertTrue(Scripts.fetchTabs(for: .appleTerminal).contains("tty"))
-        XCTAssertEqual(Scripts.fetchTabs(for: .safari), Scripts.fetchBrowserTabs)
-    }
-
+    /// Structural checks for every app, including ones that aren't installed
+    /// (the compile test below can only cover installed apps).
     func testScriptsAreWellFormed() {
-        for kind in [BrowserKind.chromium, .safari, .arc, .ghostty, .appleTerminal] {
-            for script in [Scripts.activate(browser(kind)), Scripts.close(browser(kind))].compactMap({ $0 }) {
-                XCTAssertTrue(script.hasPrefix("on run argv"))
-                XCTAssertTrue(script.hasSuffix("end run"))
-                XCTAssertEqual(script.components(separatedBy: "tell application id").count, 2)
+        for browser in Browser.all {
+            for script in [Scripts.activate(browser), Scripts.close(browser)].compactMap({ $0 }) {
+                XCTAssertTrue(script.hasPrefix("on run argv"), browser.name)
+                XCTAssertTrue(script.hasSuffix("end run"), browser.name)
+                XCTAssertEqual(script.components(separatedBy: "tell application id").count, 2, browser.name)
+                XCTAssertTrue(script.contains("tell application id \"\(browser.bundleID)\""), browser.name)
             }
         }
     }

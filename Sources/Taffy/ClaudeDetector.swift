@@ -16,7 +16,15 @@ enum ClaudeDetector {
     /// Returns `tabs` with `claudeCode` set, and the subtitle of Claude Code tabs
     /// replaced by the directory Claude Code runs in (when it can be read).
     static func annotate(_ tabs: [TabItem]) -> [TabItem] {
-        guard !tabs.isEmpty else { return tabs }
+        // Tabs without a tty are judged by their title alone, so `ps` (and
+        // `lsof`) only run when some tab reports a tty.
+        guard tabs.contains(where: { !$0.ttys.isEmpty }) else {
+            return tabs.map { tab in
+                var tab = tab
+                tab.claudeCode = titleLooksLikeClaude(tab.title)
+                return tab
+            }
+        }
         let processes = claudeProcesses()
         var pidByTTY: [String: Int32] = [:]
         for process in processes where pidByTTY[process.tty] == nil {

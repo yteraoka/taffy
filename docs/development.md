@@ -45,7 +45,7 @@ CODESIGN_IDENTITY="Apple Development: Your Name (XXXXXXXXXX)" make app
 
 | ジョブ | 内容 |
 | --- | --- |
-| `test` | `swift test`（検索のスコア、`@` フィルタ、音声 / カメラ状態の判定と Web 会議タブの推定、Claude Code の判定、ホットキーの解析、AppleScript の生成とコンパイル） |
+| `test` | `swift test`（検索のスコア、`@` フィルタ、音声 / カメラ状態の判定と Web 会議タブの推定、Claude Code の判定、ホットキーの解析、タブ一覧の JSON の解析、AppleScript の生成とコンパイル） |
 | `build` | リリースと同じ手順でユニバーサルな `.app` の zip を作り（Developer ID で署名するが公証はしない）、cask の構文を確認して、zip を Artifacts に上げる |
 
 Actions タブから手動で実行することもできます。
