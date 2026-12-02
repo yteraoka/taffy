@@ -70,10 +70,22 @@ final class ClaudeDetectorTests: XCTestCase {
         XCTAssertTrue(tab.withURL("~/src").claudeCode, "withURL keeps the flags")
     }
 
-    func testCategories() {
-        XCTAssertEqual(BrowserKind.ghostty.category, .terminal)
-        XCTAssertEqual(BrowserKind.appleTerminal.category, .terminal)
-        XCTAssertEqual(BrowserKind.chromium.category, .browser)
-        XCTAssertEqual(AppCategory.browser.other, .terminal)
+    func testAbbreviateHome() {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        XCTAssertEqual(ClaudeDetector.abbreviateHome(home), "~")
+        XCTAssertEqual(ClaudeDetector.abbreviateHome(home + "/src/taffy"), "~/src/taffy")
+        XCTAssertEqual(ClaudeDetector.abbreviateHome(home + "other"), home + "other",
+                       "a sibling directory sharing the prefix is left alone")
+        XCTAssertEqual(ClaudeDetector.abbreviateHome("/tmp"), "/tmp")
+    }
+
+    /// Tabs without a tty (older Ghostty) are judged by their title.
+    func testAnnotateWithoutTTYUsesTitle() {
+        let terminal = Browser.all.first { $0.kind == .ghostty }!
+        let tabs = ["✳ Fix the login bug", "~/src/taffy"].enumerated().map { i, title in
+            TabItem(browser: terminal, windowID: "w", windowNumber: 1, tabIndex: i + 1,
+                    tabID: nil, title: title, url: "~", isActive: false)
+        }
+        XCTAssertEqual(ClaudeDetector.annotate(tabs).map(\.claudeCode), [true, false])
     }
 }

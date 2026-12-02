@@ -46,7 +46,13 @@ final class FuzzyMatcherTests: XCTestCase {
         XCTAssertNotNil(score(tab("Anything"), "safari"))
     }
 
-    func testJapaneseTitle() {
+    func testTitleIsNormalizedLikeTheQuery() {
+        XCTAssertNotNil(score(tab("ＧｉｔＨｕｂ"), "github"), "full-width title, half-width query")
+        XCTAssertNotNil(score(tab("Café"), "CAFE"), "case and diacritics are ignored")
         XCTAssertNotNil(score(tab("天気予報 - 東京"), "東京"))
+    }
+
+    func testEmptyQueryMatchesEverything() {
+        XCTAssertEqual(score(tab("Anything"), "   "), 0)
     }
 }

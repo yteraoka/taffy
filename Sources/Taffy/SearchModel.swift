@@ -111,8 +111,8 @@ final class SearchModel: ObservableObject {
         allTabs = everything.filter { $0.browser.category == mode }
         hasRunningApp = runningCategories.contains(mode)
         totalCount = allTabs.count
-        activeMediaCount = allTabs.filter { !$0.media.intersection(.active).isEmpty }.count
-        claudeCount = allTabs.filter(\.claudeCode).count
+        activeMediaCount = allTabs.reduce(0) { $0 + ($1.media.intersection(.active).isEmpty ? 0 : 1) }
+        claudeCount = allTabs.reduce(0) { $0 + ($1.claudeCode ? 1 : 0) }
         refilter(resetSelection: false)
     }
 
