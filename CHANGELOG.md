@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.4.2](https://github.com/yteraoka/taffy/compare/v0.4.1...v0.4.2) - 2026-12-17
+
+- Enable GitHub Actions workflow lockfile by @yteraoka in https://github.com/yteraoka/taffy/pull/24
+
 ## [v0.4.1](https://github.com/yteraoka/taffy/compare/v0.4.0...v0.4.1) - 2026-12-02
 
 - Trim change-detector tests, add parse tests, skip needless system queries by @yteraoka in https://github.com/yteraoka/taffy/pull/22
