@@ -19,7 +19,7 @@ jobs:
     runs-on: macos-26
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       - name: Show Swift version
         run: swift --version
@@ -31,7 +31,7 @@ jobs:
     runs-on: macos-26
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       # Developer ID Application の証明書と公証用の App Store Connect API キーを一時的なキーチェーンに入れる。
       # シークレットを参照できない PR（fork からの PR など）では何もせず、次のステップで ad-hoc 署名にする
@@ -74,7 +74,7 @@ jobs:
           brew style --cask local/taffy/taffy
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: Taffy
           path: ${{ steps.build.outputs.zip }}
